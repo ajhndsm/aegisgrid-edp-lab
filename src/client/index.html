@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AegisGrid Operator Dashboard</title>
+  <style>
+    :root { --bg:#f5f7f8; --ink:#12212b; --line:#9fb0ba; --crit:#8c1d18; --ok:#14532d; --focus:#0b57d0; }
+    body { font: 1rem/1.5 system-ui, sans-serif; background: var(--bg); color: var(--ink); margin: 0; }
+    header, main { max-width: 42rem; margin: 0 auto; padding: 1rem; }
+    h1 { font-size: 1.5rem; margin: 0; }
+    .controls { display: flex; gap: .75rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    button { font: inherit; min-height: 44px; min-width: 44px; padding: .5rem 1rem;
+             border: 2px solid var(--ink); background: #fff; color: var(--ink); border-radius: 4px; cursor: pointer; }
+    button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    #alerts { min-height: 4rem; }
+    .incident { border-left: 6px solid var(--line); background: #fff; padding: .5rem 1rem; margin: 0 0 .75rem; }
+    .incident--critical { border-color: var(--crit); }
+    .incident--resolved { border-color: var(--ok); }
+    .incident p { margin: .25rem 0 .5rem; }
+  </style>
+</head>
+<body>
+  <header><h1>AegisGrid incident alerts</h1></header>
+  <main>
+    <div class="controls" role="group" aria-label="Demo controls">
+      <button type="button" id="trigger-critical">Trigger critical alert</button>
+      <button type="button" id="trigger-warning">Trigger warning</button>
+      <button type="button" id="resolve-last">Resolve latest alert</button>
+      <button type="button" id="teardown">Shut down widget</button>
+    </div>
+    <!-- Status container; each child sets role="alert" or role="status" -->
+    <section id="alerts" aria-label="Active incidents"></section>
+  </main>
+
+  <script type="module">
+    import { AlertStateModel } from "./AlertStateModel.js";
+    import { IncidentWidget } from "./IncidentWidget.js";
+
+    const model = new AlertStateModel();
+    const widget = new IncidentWidget(model, document.getElementById("alerts"));
+    let n = 0, last = null;
+
+    document.getElementById("trigger-critical").addEventListener("click", () => {
+      last = `INC-${++n}`;
+      // Deliberately hostile label: rendered as inert text because of textContent.
+      model.triggerAlert(last, "critical", 'Pump failure <img src=x onerror=alert(1)>');
+    });
+    document.getElementById("trigger-warning").addEventListener("click", () => {
+      last = `INC-${++n}`;
+      model.triggerAlert(last, "warning", "Pressure trending high at Station 4");
+    });
+    document.getElementById("resolve-last").addEventListener("click", () => {
+      if (last) model.resolveAlert(last);
+    });
+    document.getElementById("teardown").addEventListener("click", () => widget.destroy(), { once: true });
+  </script>
+</body>
+</html>
